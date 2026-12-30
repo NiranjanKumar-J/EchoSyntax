@@ -52,14 +52,14 @@ function App() {
   };
 
   const fetchCodeFromAI = async () => {
-    if (!transcript) return;
+    if (!transcript.trim()) return;
     setLoading(true);
     setGeneratedCode('');
     setDisplayedCode('');
     
     try {
       const response = await api.post('/generate-code', {
-        userPrompt: transcript
+        userPrompt: transcript.trim()
       });
       
       const codeRes = response.data.code;
@@ -78,6 +78,7 @@ function App() {
 
   
   const speakExplanation = (text) => {
+    if (!text || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'en-US'; 
     window.speechSynthesis.speak(utterance);
@@ -168,10 +169,16 @@ function App() {
           </header>
 
           <div className="transcript-wrapper">
-              <div className={`transcript-box ${transcript ? 'active' : ''}`}>
-          
-                {transcript ? transcript : "Write a program to print numbers from 1 to 5"} 
-              </div>
+              <textarea
+                className={`transcript-box ${transcript ? 'active' : ''}`}
+                aria-label="Type or dictate your coding prompt"
+                placeholder="Type or speak: Write a program to print numbers from 1 to 5"
+                value={transcript}
+                onChange={(event) => setTranscript(event.target.value)}
+                maxLength={8000}
+                rows={3}
+                style={{ width: "min(90%, 700px)", resize: "vertical", fontFamily: "inherit" }}
+              />
           </div>
 
           <div className="interaction-area">

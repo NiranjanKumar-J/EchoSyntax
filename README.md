@@ -15,7 +15,7 @@ Built with passion for the Hackathon by **EchoMind Duo**.
 * 💻 **Dual-Mode IDE:** Features a built-in terminal for backend languages (Python, C++, Java, C) and a live Web Preview for HTML.
 * ⚡ **Instant Execution:** Run your generated code instantly via the integrated Judge0 CE Cloud Compiler.
 * 📱 **Fully Responsive:** Beautiful glassmorphism UI that works flawlessly on desktop and mobile.
-* 🌍 **Global Standard:** Powered by Llama 3.3, trained to understand pure English prompts and deliver highly accurate algorithms.
+* 🌍 **Global Standard:** Powered by GPT-OSS, trained to understand pure English prompts and deliver highly accurate algorithms.
 
 ---
 
@@ -28,7 +28,7 @@ Built with passion for the Hackathon by **EchoMind Duo**.
 
 **Backend & APIs:**
 * Node.js & Express.js
-* Groq Cloud API (Llama-3.3-70b-versatile for AI logic generation)
+* Groq Cloud API (GPT-OSS for AI logic generation)
 * Judge0 CE Community API (For code compilation and execution)
 
 ---
@@ -74,5 +74,5 @@ npm run dev
 - Deploy the backend separately, with its root set to `backend`. Configure `GROQ_API_KEY` and `FRONTEND_ORIGINS` (the exact frontend origin, without a trailing slash). Never commit a real key.
 - Deploy the frontend as Vite, with its root set to `frontend`. Set `VITE_API_BASE_URL` to the backend HTTPS URL and rebuild.
 - For local development, copy each provided `.env.example` to `.env`, set the server key, run `npm ci` in both folders, then `npm start` in backend and `npm run dev` in frontend.
-- Verify `GET /health`, a voice prompt, and a small compiler request. Generation requires a valid Groq key; execution requires Judge0 availability.
+- Verify `GET /health`, a voice prompt, and a small compiler request. Generation requires a valid Groq key and supported GPT-OSS models; execution requires Judge0 availability. Set JUDGE0_API_URL and JUDGE0_AUTH_TOKEN if using your own compatible Judge0 instance.
 - Public demo usage is shared across visitors: 4 AI requests/minute and 30/day; 8 compiler requests/minute and 50/day (UTC). The backend uses a dedicated MongoDB database and atomic counters with automatic expiration; set ECHO_QUOTA_MONGODB_URI in Vercel. The server fails closed if quota storage is unavailable. Local development without MongoDB uses in-memory quotas. Keep provider-side spending limits in place; CORS alone is not authentication. The HTML preview runs in a sandboxed iframe.

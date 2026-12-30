@@ -253,7 +253,7 @@ function App() {
   <span className="badge">THE TECH STACK</span>
   <h3>Built With Industry Standards</h3>
   <div className="tech-grid">
-    <div className="tech-item">🚀 Groq Cloud API (Llama 3.3)</div>
+    <div className="tech-item">🚀 Groq Cloud API (GPT-OSS)</div>
     <div className="tech-item">⚡ Judge0 CE Compiler</div>
     <div className="tech-item">⚛️ React.js & Node.js</div>
     <div className="tech-item">🎤 Web Speech API</div>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import axios from 'axios';
 import { FaMicrophone, FaCode, FaPlay, FaTimes } from 'react-icons/fa';
 import './App.css';
+import { runBrowserPython } from './browserPython';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:5000' : '')).replace(/\/$/, '');
 const api = axios.create({ baseURL: API_BASE, timeout: 30000 });
@@ -101,7 +102,19 @@ function App() {
       return;
     }
 
-    setHtmlContent(''); 
+    setHtmlContent('');
+    if (editorLang === 'python') {
+      setEditorOutput('Starting isolated browser Python runtime...');
+      try {
+        const result = await runBrowserPython(editorCode);
+        const output = [result.output, result.errors].filter(Boolean).join('\n');
+        setEditorOutput(output || 'Program executed successfully (No output)');
+        setIsExecuting(false);
+        return;
+      } catch {
+        setEditorOutput('Browser runtime unavailable. Trying the cloud compiler...');
+      }
+    }
     setEditorOutput('Compiling and Running... ⏳\nConnecting to Server...');
 
     const languageMap = {
@@ -254,7 +267,7 @@ function App() {
   <h3>Built With Industry Standards</h3>
   <div className="tech-grid">
     <div className="tech-item">🚀 Groq Cloud API (GPT-OSS)</div>
-    <div className="tech-item">⚡ Judge0 CE Compiler</div>
+    <div className="tech-item">⚡ Python WebAssembly / Judge0 CE</div>
     <div className="tech-item">⚛️ React.js & Node.js</div>
     <div className="tech-item">🎤 Web Speech API</div>
   </div>

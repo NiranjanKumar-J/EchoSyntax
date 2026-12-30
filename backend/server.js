@@ -28,8 +28,8 @@ app.post('/generate-code', async (req, res) => {
         if (!await allowDemoRequest('generate', res)) return;
         
         const modelsToTry = [
-            "llama-3.3-70b-versatile",
-            "llama-3.1-8b-instant"
+            "openai/gpt-oss-20b",
+            "openai/gpt-oss-120b"
         ];
 
         let text = "";
@@ -65,7 +65,8 @@ app.post('/generate-code', async (req, res) => {
                     ],
                     model: modelName,
                     temperature: 0.1,
-                    max_tokens: 2048,
+                    max_completion_tokens: 3072,
+                    reasoning_effort: "low",
                     response_format: { type: "json_object" } 
                 });
 
@@ -75,7 +76,7 @@ app.post('/generate-code', async (req, res) => {
                 break; 
 
             } catch (e) {
-                console.log(`⚠️ Model ${modelName} failed. Reason: ${e.message}`);
+                console.log(`Model ${modelName} failed (status ${e.status || "unknown"})`);
             }
         }
 
@@ -113,17 +114,35 @@ app.post('/execute-code', async (req, res) => {
     const languageId = judge0Map[compiler];
     if (!await allowDemoRequest('execute', res)) return;
 
-    const response = await axios.post('https://ce.judge0.com/submissions?base64_encoded=false&wait=true', {
-        source_code: code,
+    const compilerBase = (process.env.JUDGE0_API_URL || 'https://ce.judge0.com').replace(/\/$/, '');
+    const headers = process.env.JUDGE0_AUTH_TOKEN ? { 'X-Auth-Token': process.env.JUDGE0_AUTH_TOKEN } : {};
+    const submitted = await axios.post(compilerBase + '/submissions', {
+        source_code: Buffer.from(code, 'utf8').toString('base64'),
         language_id: languageId,
         enable_network: false,
         cpu_time_limit: 2,
         wall_time_limit: 5,
         memory_limit: 128000,
         max_file_size: 1024
-    }, { timeout: 25000 });
-
-    const outputData = response.data;
+    }, { params: { base64_encoded: true, wait: false }, headers, timeout: 8000 });
+    const token = submitted.data?.token;
+    if (typeof token !== 'string' || !token) throw new Error('Compiler did not return a submission token');
+    let outputData;
+    for (let attempt = 0; attempt < 12; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 750));
+        const response = await axios.get(compilerBase + '/submissions/' + encodeURIComponent(token), {
+            params: { base64_encoded: true, fields: 'stdout,stderr,compile_output,message,status' },
+            headers, timeout: 3000
+        });
+        outputData = response.data;
+        if (outputData.status?.id > 2) break;
+    }
+    if (!outputData || !outputData.status || outputData.status.id <= 2) {
+        return res.status(504).json({error: 'Compiler timed out. Try a shorter program.'});
+    }
+    for (const field of ['stdout', 'stderr', 'compile_output', 'message']) {
+        if (typeof outputData[field] === 'string') outputData[field] = Buffer.from(outputData[field], 'base64').toString('utf8');
+    }
 
     if (outputData.stderr || outputData.compile_output || outputData.status?.id !== 3) {
         res.json({

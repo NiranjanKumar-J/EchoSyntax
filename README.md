@@ -75,4 +75,4 @@ npm run dev
 - Deploy the frontend as Vite, with its root set to `frontend`. Set `VITE_API_BASE_URL` to the backend HTTPS URL and rebuild.
 - For local development, copy each provided `.env.example` to `.env`, set the server key, run `npm ci` in both folders, then `npm start` in backend and `npm run dev` in frontend.
 - Verify `GET /health`, a voice prompt, and a small compiler request. Generation requires a valid Groq key; execution requires Judge0 availability.
-- Keep the API private or protect it with authentication and provider-side rate limits before exposing it publicly; CORS is not authentication. The HTML preview runs in a sandboxed iframe.
+- Public demo usage is shared across visitors: 4 AI requests/minute and 30/day; 8 compiler requests/minute and 50/day (UTC). The backend uses a dedicated MongoDB database and atomic counters with automatic expiration; set ECHO_QUOTA_MONGODB_URI in Vercel. The server fails closed if quota storage is unavailable. Local development without MongoDB uses in-memory quotas. Keep provider-side spending limits in place; CORS alone is not authentication. The HTML preview runs in a sandboxed iframe.

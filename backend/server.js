@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const Groq = require('groq-sdk');
 const axios = require('axios');
+const { allowDemoRequest } = require('./quota');
 
 const app = express();
 app.use(express.json({ limit: '100kb' }));
@@ -24,6 +25,7 @@ app.post('/generate-code', async (req, res) => {
             return res.status(400).json({ error: 'Enter a prompt of 1–8000 characters.' });
         }
         if (!groq) return res.status(503).json({ error: 'Code generation is not configured.' });
+        if (!await allowDemoRequest('generate', res)) return;
         
         const modelsToTry = [
             "llama-3.3-70b-versatile",
@@ -63,6 +65,7 @@ app.post('/generate-code', async (req, res) => {
                     ],
                     model: modelName,
                     temperature: 0.1,
+                    max_tokens: 2048,
                     response_format: { type: "json_object" } 
                 });
 
@@ -81,11 +84,12 @@ app.post('/generate-code', async (req, res) => {
         }
         
         const parsedData = JSON.parse(text); 
-        res.json(parsedData);
+        if (typeof parsedData.code !== 'string' || !parsedData.code.trim()) throw new Error('Invalid AI response');
+        res.json({language: String(parsedData.language || 'Code'), code: parsedData.code, explanation: String(parsedData.explanation || ''), output: String(parsedData.output || '')});
 
     } catch (error) {
         console.error("\n❌ Final Error:", error.message);
-        res.status(500).json({ error: "Server Error boss! Check backend terminal." });
+        res.status(502).json({ error: "AI generation is temporarily unavailable." });
     }
 });
 
@@ -107,10 +111,16 @@ app.post('/execute-code', async (req, res) => {
 
     if (!Object.hasOwn(judge0Map, compiler)) return res.status(400).json({ error: 'Unsupported language.' });
     const languageId = judge0Map[compiler];
+    if (!await allowDemoRequest('execute', res)) return;
 
     const response = await axios.post('https://ce.judge0.com/submissions?base64_encoded=false&wait=true', {
         source_code: code,
-        language_id: languageId
+        language_id: languageId,
+        enable_network: false,
+        cpu_time_limit: 2,
+        wall_time_limit: 5,
+        memory_limit: 128000,
+        max_file_size: 1024
     }, { timeout: 25000 });
 
     const outputData = response.data;
@@ -131,7 +141,7 @@ app.post('/execute-code', async (req, res) => {
 
   } catch (error) {
     console.error("Compiler Backend Error:", error.message);
-    res.status(500).json({ error: "Compiler API failed" });
+    res.status(502).json({ error: "Compiler service is temporarily unavailable." });
   }
 });
 

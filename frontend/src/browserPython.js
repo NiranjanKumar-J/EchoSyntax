@@ -1,14 +1,14 @@
 // Runs Python in a fresh, sandboxed iframe + dedicated Web Worker.
 // The application never evaluates user Python in its own origin.
 const workerSource = `
-  import { loadPyodide } from "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs";
+  importScripts("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
   let runtime;
   let output = "";
   let errors = "";
   const cap = (previous, next) => (previous + next + "\\n").slice(0, 65536);
   self.onmessage = async ({ data }) => {
     try {
-      runtime = await loadPyodide();
+      runtime = await loadPyodide({indexURL:"https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"});
       runtime.setStdout({ batched: line => { output = cap(output, line); } });
       runtime.setStderr({ batched: line => { errors = cap(errors, line); } });
       runtime.setStdin({ stdin: () => null });
@@ -27,7 +27,7 @@ const workerSource = `
 
 const frameSource = `<!doctype html>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; worker-src blob:; connect-src https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; worker-src blob:; connect-src https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'">
 <script>
   let started = false;
   window.addEventListener("message", event => {
@@ -38,7 +38,7 @@ const frameSource = `<!doctype html>
     const send = payload => parent.postMessage(payload, "*");
     try {
       url = URL.createObjectURL(new Blob([${JSON.stringify(workerSource)}], { type: "text/javascript" }));
-      worker = new Worker(url, { type: "module" });
+      worker = new Worker(url);
       worker.onmessage = event => {
         send(event.data);
         if (event.data.type !== "running") { worker.terminate(); URL.revokeObjectURL(url); }
@@ -64,7 +64,7 @@ export function runBrowserPython(code) {
       return;
     }
     const frame = document.createElement("iframe");
-    frame.sandbox = "allow-scripts";
+    frame.setAttribute("sandbox", "allow-scripts");
     frame.hidden = true;
     frame.setAttribute("title", "Isolated Python runner");
     let timer;

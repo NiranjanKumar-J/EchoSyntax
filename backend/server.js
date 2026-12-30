@@ -94,9 +94,47 @@ app.post('/generate-code', async (req, res) => {
     }
 });
 
+let compilerCatalog = null;
+let compilerCatalogExpires = 0;
+const wandboxLanguages = {
+    'cpython-3.10.6': { language: 'Python', prefix: 'cpython' },
+    'nodejs-16.14.0': { language: 'JavaScript', prefix: 'nodejs' },
+    'openjdk-jdk-17.0.3+7': { language: 'Java', prefix: 'openjdk' },
+    'gcc-12.1.0': { language: 'C++', prefix: 'gcc' },
+    'gcc-12.1.0-c': { language: 'C', prefix: 'gcc' }
+};
+async function runWandbox(compiler, code) {
+    if (!compilerCatalog || Date.now() >= compilerCatalogExpires) {
+        const list = await axios.get('https://wandbox.org/api/list.json', { timeout: 5000 });
+        if (!Array.isArray(list.data)) throw new Error('Compiler catalog unavailable');
+        compilerCatalog = list.data;
+        compilerCatalogExpires = Date.now() + 6 * 3600000;
+    }
+    const wanted = wandboxLanguages[compiler];
+    const candidates = compilerCatalog.filter(entry =>
+        typeof entry.name === 'string' &&
+        String(entry.language).toLowerCase() === wanted.language.toLowerCase() &&
+        !/head|nightly|snapshot|experimental/i.test(entry.name)
+    );
+    const preferred = candidates.filter(entry => entry.name.toLowerCase().includes(wanted.prefix));
+    const selected = (preferred.length ? preferred : candidates)
+        .sort((a,b) => b.name.localeCompare(a.name, 'en', { numeric: true }))[0];
+    if (!selected) throw new Error('No compatible compiler available');
+    const response = await axios.post('https://wandbox.org/api/compile.json', {
+        compiler: selected.name, code, stdin: '', save: false
+    }, { timeout: 18000 });
+    const result = response.data;
+    if (String(result.status) === '0' && !result.signal) return {
+        status: '0', program_message: String(result.program_output || result.program_message || 'Program executed successfully (No output)').slice(0,65536)
+    };
+    return {
+        status: '1', compiler_error: String(result.compiler_message || result.program_message || result.signal || 'Program execution failed').slice(0,65536)
+    };
+}
+
 app.post('/execute-code', async (req, res) => {
   try {
-    console.log(`\n⏳ Executing code via Judge0 API...`);
+    console.log('Executing code via configured cloud compiler');
     const { compiler, code } = req.body || {};
     if (typeof code !== 'string' || !code.trim() || code.length > 50000) {
         return res.status(400).json({ error: 'Enter code of 1–50000 characters.' });
@@ -113,6 +151,9 @@ app.post('/execute-code', async (req, res) => {
     if (!Object.hasOwn(judge0Map, compiler)) return res.status(400).json({ error: 'Unsupported language.' });
     const languageId = judge0Map[compiler];
     if (!await allowDemoRequest('execute', res)) return;
+    if (!process.env.JUDGE0_API_URL) {
+        return res.json(await runWandbox(compiler, code));
+    }
 
     const compilerBase = (process.env.JUDGE0_API_URL || 'https://ce.judge0.com').replace(/\/$/, '');
     const headers = process.env.JUDGE0_AUTH_TOKEN ? { 'X-Auth-Token': process.env.JUDGE0_AUTH_TOKEN } : {};

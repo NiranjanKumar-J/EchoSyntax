@@ -267,7 +267,7 @@ function App() {
   <h3>Built With Industry Standards</h3>
   <div className="tech-grid">
     <div className="tech-item">🚀 Groq Cloud API (GPT-OSS)</div>
-    <div className="tech-item">⚡ Python WebAssembly / Judge0 CE</div>
+    <div className="tech-item">⚡ Python WebAssembly / Wandbox</div>
     <div className="tech-item">⚛️ React.js & Node.js</div>
     <div className="tech-item">🎤 Web Speech API</div>
   </div>
@@ -279,7 +279,7 @@ function App() {
           <div className="workspace-header">
             <div className="workspace-title">
               <h2>💻 EchoSyntax Code Editor</h2>
-              <p>Paste your generated code here, select language, and hit Run!</p>
+              <p>Paste your generated code, select language, and run. Avoid secrets in code sent to cloud compilers.</p>
               <p><strong>NOTE:</strong> [To run JAVA code, make sure to change the class name as "Main" before execution.]</p>
             </div>
             <button className="close-workspace-btn" onClick={() => setShowEditorWorkspace(false)}>

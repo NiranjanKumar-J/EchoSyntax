@@ -13,7 +13,7 @@ Built with passion for the Hackathon by **EchoMind Duo**.
 
 * 🎙️ **Voice-to-Code Generation:** Speak your logic, and let AI generate the exact working code.
 * 💻 **Dual-Mode IDE:** Features a built-in terminal for backend languages (Python, C++, Java, C) and a live Web Preview for HTML.
-* ⚡ **Instant Execution:** Run your generated code instantly via the integrated Judge0 CE Cloud Compiler.
+* ⚡ **Instant Execution:** Run your generated code instantly via the integrated public compiler.
 * 📱 **Fully Responsive:** Beautiful glassmorphism UI that works flawlessly on desktop and mobile.
 * 🌍 **Global Standard:** Powered by GPT-OSS, trained to understand pure English prompts and deliver highly accurate algorithms.
 
@@ -29,7 +29,7 @@ Built with passion for the Hackathon by **EchoMind Duo**.
 **Backend & APIs:**
 * Node.js & Express.js
 * Groq Cloud API (GPT-OSS for AI logic generation)
-* Judge0 CE Community API (For code compilation and execution)
+* Wandbox / optional Judge0 CE (For cloud code compilation and execution)
 
 ---
 
@@ -74,7 +74,7 @@ npm run dev
 - Deploy the backend separately, with its root set to `backend`. Configure `GROQ_API_KEY` and `FRONTEND_ORIGINS` (the exact frontend origin, without a trailing slash). Never commit a real key.
 - Deploy the frontend as Vite, with its root set to `frontend`. Set `VITE_API_BASE_URL` to the backend HTTPS URL and rebuild.
 - For local development, copy each provided `.env.example` to `.env`, set the server key, run `npm ci` in both folders, then `npm start` in backend and `npm run dev` in frontend.
-- Verify `GET /health`, a voice prompt, and a small compiler request. Generation requires a valid Groq key and supported GPT-OSS models; execution requires Judge0 availability. Set JUDGE0_API_URL and JUDGE0_AUTH_TOKEN if using your own compatible Judge0 instance.
+- Verify `GET /health`, a voice prompt, and a small compiler request. Generation requires a valid Groq key and supported GPT-OSS models; cloud execution defaults to the public Wandbox API, with a shared daily quota and no saved snippets. Set JUDGE0_API_URL and JUDGE0_AUTH_TOKEN to use a compatible Judge0 instance instead.
 - Public demo usage is shared across visitors: 4 AI requests/minute and 30/day; 8 compiler requests/minute and 50/day (UTC). The backend uses a dedicated MongoDB database and atomic counters with automatic expiration; set ECHO_QUOTA_MONGODB_URI in Vercel. The server fails closed if quota storage is unavailable. Local development without MongoDB uses in-memory quotas. Keep provider-side spending limits in place; CORS alone is not authentication. The HTML preview runs in a sandboxed iframe.
 
-Python also runs in an isolated browser WebAssembly worker (Pyodide), without using the cloud compiler or its quota. The runtime is loaded from a pinned CDN version; first use may take a moment. Python execution is limited to five seconds after runtime initialization; interactive stdin is not supported in browser mode. Java, C and C++ still require a reachable Judge0 instance.
+Python also runs in an isolated browser WebAssembly worker (Pyodide), without using the cloud compiler or its quota. The runtime is loaded from a pinned CDN version; first use may take a moment. Python execution is limited to five seconds after runtime initialization; interactive stdin is not supported in browser mode. Java, C and C++ use Wandbox or a configured Judge0 instance. Do not submit secrets or sensitive source code to public compiler services.

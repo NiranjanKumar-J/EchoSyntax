@@ -5,7 +5,7 @@ import './App.css';
 import { runBrowserPython } from './browserPython';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:5000' : '')).replace(/\/$/, '');
-const api = axios.create({ baseURL: API_BASE, timeout: 30000 });
+const api = axios.create({ baseURL: API_BASE, timeout: 55000 });
 
 function App() {
   const [isListening, setIsListening] = useState(false);

@@ -117,12 +117,13 @@ async function runWandbox(compiler, code) {
         !/head|nightly|snapshot|experimental/i.test(entry.name)
     );
     const preferred = candidates.filter(entry => entry.name.toLowerCase().includes(wanted.prefix));
-    const selected = (preferred.length ? preferred : candidates)
+    const java17 = wanted.language === 'Java' ? preferred.filter(entry => /(?:^|[-_])17(?:[.\-+]|$)/.test(entry.name)) : [];
+    const selected = (java17.length ? java17 : preferred.length ? preferred : candidates)
         .sort((a,b) => b.name.localeCompare(a.name, 'en', { numeric: true }))[0];
     if (!selected) throw new Error('No compatible compiler available');
     const response = await axios.post('https://wandbox.org/api/compile.json', {
         compiler: selected.name, code, stdin: '', save: false
-    }, { timeout: 18000 });
+    }, { timeout: wanted.language === 'Java' ? 40000 : 18000 });
     const result = response.data;
     if (String(result.status) === '0' && !result.signal) return {
         status: '0', program_message: String(result.program_output || result.program_message || 'Program executed successfully (No output)').slice(0,65536)

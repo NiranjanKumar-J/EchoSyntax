@@ -5,16 +5,25 @@ const Groq = require('groq-sdk');
 const axios = require('axios');
 
 const app = express();
-app.use(express.json());
-app.use(cors());
+app.use(express.json({ limit: '100kb' }));
+const allowedOrigins = (process.env.FRONTEND_ORIGINS || 'http://localhost:5173').split(',').map(origin => origin.trim());
+app.use(cors({ origin: allowedOrigins }));
+
+app.get('/health', (_req, res) => {
+    res.json({ status: 'ok', generationConfigured: Boolean(process.env.GROQ_API_KEY) });
+});
 
 
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+const groq = process.env.GROQ_API_KEY ? new Groq({ apiKey: process.env.GROQ_API_KEY, timeout: 20000, maxRetries: 0 }) : null;
 
 
 app.post('/generate-code', async (req, res) => {
     try {
-        const { userPrompt } = req.body;
+        const { userPrompt } = req.body || {};
+        if (typeof userPrompt !== 'string' || !userPrompt.trim() || userPrompt.length > 8000) {
+            return res.status(400).json({ error: 'Enter a prompt of 1–8000 characters.' });
+        }
+        if (!groq) return res.status(503).json({ error: 'Code generation is not configured.' });
         
         const modelsToTry = [
             "llama-3.3-70b-versatile",
@@ -83,7 +92,10 @@ app.post('/generate-code', async (req, res) => {
 app.post('/execute-code', async (req, res) => {
   try {
     console.log(`\n⏳ Executing code via Judge0 API...`);
-    const { compiler, code } = req.body;
+    const { compiler, code } = req.body || {};
+    if (typeof code !== 'string' || !code.trim() || code.length > 50000) {
+        return res.status(400).json({ error: 'Enter code of 1–50000 characters.' });
+    }
 
     const judge0Map = {
         'cpython-3.10.6': 71, 
@@ -93,19 +105,20 @@ app.post('/execute-code', async (req, res) => {
         'gcc-12.1.0-c': 50    
     };
 
-    const languageId = judge0Map[compiler] || 71;
+    if (!Object.hasOwn(judge0Map, compiler)) return res.status(400).json({ error: 'Unsupported language.' });
+    const languageId = judge0Map[compiler];
 
     const response = await axios.post('https://ce.judge0.com/submissions?base64_encoded=false&wait=true', {
         source_code: code,
         language_id: languageId
-    });
+    }, { timeout: 25000 });
 
     const outputData = response.data;
 
-    if (outputData.stderr || outputData.compile_output) {
+    if (outputData.stderr || outputData.compile_output || outputData.status?.id !== 3) {
         res.json({
             status: '1',
-            compiler_error: outputData.compile_output || outputData.stderr
+            compiler_error: outputData.compile_output || outputData.stderr || outputData.message || outputData.status?.description || 'Execution did not complete'
         });
     } else {
         res.json({
@@ -122,7 +135,9 @@ app.post('/execute-code', async (req, res) => {
   }
 });
 
-const PORT = 5000;
-app.listen(PORT, () => console.log(`🚀 EchoSyntax Backend Server running on port ${PORT}`));
+const PORT = process.env.PORT || 5000;
+if (require.main === module && !process.env.VERCEL) {
+    app.listen(PORT, () => console.log(`EchoSyntax Backend Server running on port ${PORT}`));
+}
 
 module.exports = app;

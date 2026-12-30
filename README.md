@@ -36,35 +36,43 @@ Built with passion for the Hackathon by **EchoMind Duo**.
 ## 🚀 How to Run Locally
 
 ### 1. Clone the Repository
-\`\`\`bash
+```bash
 git clone https://github.com/NiranjanKumar-J/EchoSyntax.git
 cd EchoSyntax
-\`\`\`
+```
 
 ### 2. Setup the Backend
-\`\`\`bash
+```bash
 cd backend
 npm install
-\`\`\`
+```
 *Create a `.env` file in the backend folder and add your Groq API Key:*
-\`\`\`env
+```env
 GROQ_API_KEY=your_api_key_here
-\`\`\`
+```
 *Start the backend server:*
-\`\`\`bash
+```bash
 node server.js
-\`\`\`
+```
 
 ### 3. Setup the Frontend
 Open a new terminal window:
-\`\`\`bash
+```bash
 cd frontend
 npm install
 npm run dev
-\`\`\`
+```
 
 ---
 
 ## 👥 The Creators (EchoMind Duo)
 * 👑 **Niranjan Kumar J** - Visionary & Developer
 * 💡 **Pradeepa K R** - Co-creator & Developer
+
+## Deployment and configuration
+
+- Deploy the backend separately, with its root set to `backend`. Configure `GROQ_API_KEY` and `FRONTEND_ORIGINS` (the exact frontend origin, without a trailing slash). Never commit a real key.
+- Deploy the frontend as Vite, with its root set to `frontend`. Set `VITE_API_BASE_URL` to the backend HTTPS URL and rebuild.
+- For local development, copy each provided `.env.example` to `.env`, set the server key, run `npm ci` in both folders, then `npm start` in backend and `npm run dev` in frontend.
+- Verify `GET /health`, a voice prompt, and a small compiler request. Generation requires a valid Groq key; execution requires Judge0 availability.
+- Keep the API private or protect it with authentication and provider-side rate limits before exposing it publicly; CORS is not authentication. The HTML preview runs in a sandboxed iframe.

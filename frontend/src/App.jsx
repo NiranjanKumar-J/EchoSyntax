@@ -3,6 +3,9 @@ import axios from 'axios';
 import { FaMicrophone, FaCode, FaPlay, FaTimes } from 'react-icons/fa';
 import './App.css';
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:5000' : '')).replace(/\/$/, '');
+const api = axios.create({ baseURL: API_BASE, timeout: 30000 });
+
 function App() {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
@@ -34,6 +37,7 @@ function App() {
       setIsListening(false);
     };
     recognition.onerror = () => setIsListening(false);
+    recognition.onend = () => setIsListening(false);
     recognition.start();
   };
 
@@ -54,7 +58,7 @@ function App() {
     setDisplayedCode('');
     
     try {
-      const response = await axios.post('https://echo-syntax.vercel.app/generate-code', {
+      const response = await api.post('/generate-code', {
         userPrompt: transcript
       });
       
@@ -67,7 +71,7 @@ function App() {
       typeText(codeRes);
     } catch (error) {
       console.error(error);
-      alert("Server error boss!");
+      alert(error.response?.data?.error || 'Cannot reach the backend. Check the API URL and server.');
       setLoading(false);
     }
   };
@@ -109,7 +113,7 @@ function App() {
     const compilerName = languageMap[editorLang];
 
     try {
-      const response = await axios.post('https://echo-syntax.vercel.app/execute-code', {
+      const response = await api.post('/execute-code', {
         compiler: compilerName,
         code: editorCode,
         save: false
@@ -123,7 +127,7 @@ function App() {
       }
     } catch (error) {
       console.error("Execution error:", error);
-      setEditorOutput("Failed to run code. Make sure your server is running!");
+      setEditorOutput(error.response?.data?.error || 'Failed to run code. Check the API URL and backend.');
     }
     setIsExecuting(false);
   };
@@ -305,7 +309,8 @@ function App() {
                 {editorLang === 'html' ? (
                   <iframe 
                     srcDoc={htmlContent || "<div style='font-family: sans-serif; padding: 20px; color: #666;'><h1>Run your HTML code to see preview...</h1></div>"} 
-                    title="HTML Preview" 
+                    title="HTML Preview"
+                    sandbox="allow-scripts" 
                     style={{ width: '100%', height: '100%', border: 'none' }} 
                   />
                 ) : (

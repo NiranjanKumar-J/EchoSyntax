@@ -4,6 +4,7 @@ const cors = require('cors');
 const Groq = require('groq-sdk');
 const axios = require('axios');
 const { allowDemoRequest } = require('./quota');
+const { runJava } = require('./javaRunner');
 
 const app = express();
 app.use(express.json({ limit: '100kb' }));
@@ -152,6 +153,10 @@ app.post('/execute-code', async (req, res) => {
     if (!Object.hasOwn(judge0Map, compiler)) return res.status(400).json({ error: 'Unsupported language.' });
     const languageId = judge0Map[compiler];
     if (!await allowDemoRequest('execute', res)) return;
+    if (compiler === 'openjdk-jdk-17.0.3+7' && process.env.VERCEL && !process.env.JUDGE0_API_URL) {
+        if (!await allowDemoRequest('java', res)) return;
+        return res.json(await runJava(code));
+    }
     if (!process.env.JUDGE0_API_URL) {
         return res.json(await runWandbox(compiler, code));
     }
@@ -202,6 +207,7 @@ app.post('/execute-code', async (req, res) => {
 
   } catch (error) {
     console.error("Compiler Backend Error:", error.message);
+    if (error.code === "JAVA_SETUP_BUSY") return res.status(503).json({ error: error.message });
     res.status(502).json({ error: "Compiler service is temporarily unavailable." });
   }
 });

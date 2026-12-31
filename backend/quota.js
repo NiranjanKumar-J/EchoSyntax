@@ -2,7 +2,8 @@ const { MongoClient } = require('mongodb');
 
 const limits = {
   generate: { minute: 4, day: 30 },
-  execute: { minute: 8, day: 50 }
+  execute: { minute: 8, day: 50 },
+  java: { minute: 2, day: 10 }
 };
 let collectionPromise;
 const local = new Map();
@@ -70,4 +71,4 @@ async function allowDemoRequest(action, res) {
     return false;
   }
 }
-module.exports = { allowDemoRequest };
+module.exports = { allowDemoRequest, getQuotaCollection: collection };

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { FaMicrophone, FaCode, FaPlay, FaTimes } from 'react-icons/fa';
 import './App.css';
@@ -9,6 +9,8 @@ const api = axios.create({ baseURL: API_BASE, timeout: 55000 });
 
 function App() {
   const [isListening, setIsListening] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState('');
+  const recognitionRef = useRef(null);
   const [transcript, setTranscript] = useState('');
   const [generatedCode, setGeneratedCode] = useState('');
   const [displayedCode, setDisplayedCode] = useState('');
@@ -24,22 +26,58 @@ function App() {
   const [htmlContent, setHtmlContent] = useState(''); 
   const [isExecuting, setIsExecuting] = useState(false);
 
-  const startListening = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) return alert("Browser doesn't support Voice. Use Chrome.");
-    
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'en-US'; 
-    recognition.interimResults = false;
+  useEffect(() => () => {
+    if (recognitionRef.current) {
+      try { recognitionRef.current.abort(); } catch { /* already stopped */ }
+      recognitionRef.current = null;
+    }
+    window.speechSynthesis?.cancel();
+  }, []);
 
-    recognition.onstart = () => setIsListening(true);
+  const startListening = () => {
+    if (recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch { recognitionRef.current = null; setIsListening(false); }
+      return;
+    }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceStatus('Voice recognition is unavailable in this browser. Use Chrome or Edge, or type your prompt.');
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognitionRef.current = recognition;
+    recognition.lang = 'en-IN';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    setIsListening(true);
+    setVoiceStatus('Listening… speak your coding logic.');
     recognition.onresult = (event) => {
-      setTranscript(event.results[0][0].transcript);
-      setIsListening(false);
+      const text = event.results[0]?.[0]?.transcript;
+      if (text) {
+        setTranscript(text.slice(0, 8000));
+        setVoiceStatus('Speech captured. Edit the prompt or select Get Code.');
+      }
     };
-    recognition.onerror = () => setIsListening(false);
-    recognition.onend = () => setIsListening(false);
-    recognition.start();
+    recognition.onerror = (event) => {
+      const messages = {
+        'not-allowed': 'Microphone permission denied. Allow it in browser settings, or type your prompt.',
+        'audio-capture': 'No microphone was detected. Connect a microphone or type your prompt.',
+        'no-speech': 'No speech detected. Try again or type your prompt.',
+        'network': 'Speech recognition needs a working network connection. You can still type.'
+      };
+      setVoiceStatus(messages[event.error] || 'Voice recognition stopped. Try again or type your prompt.');
+    };
+    recognition.onend = () => {
+      if (recognitionRef.current === recognition) recognitionRef.current = null;
+      setIsListening(false);
+      setVoiceStatus(previous => previous.startsWith('Listening') ? 'Listening stopped. Try again or type your prompt.' : previous);
+    };
+    try { recognition.start(); }
+    catch {
+      recognitionRef.current = null;
+      setIsListening(false);
+      setVoiceStatus('Could not start the microphone. Check browser permissions or type your prompt.');
+    }
   };
 
   const typeText = async (fullText) => {
@@ -115,7 +153,7 @@ function App() {
         setEditorOutput('Browser runtime unavailable. Trying the cloud compiler...');
       }
     }
-    setEditorOutput('Compiling and Running... ⏳\nConnecting to Server...');
+    setEditorOutput(editorLang === 'java' ? 'Starting isolated Java runner… first use may take a few minutes.' : 'Compiling and Running... ⏳\nConnecting to Server...');
 
     const languageMap = {
       'python': 'cpython-3.10.6',
@@ -131,7 +169,7 @@ function App() {
         compiler: compilerName,
         code: editorCode,
         save: false
-      });
+      }, { timeout: editorLang === 'java' ? 225000 : 55000 });
       
       if (response.data.status === '0') {
         setEditorOutput(response.data.program_message || 'Program executed successfully (No output)');
@@ -197,11 +235,12 @@ function App() {
           <div className="interaction-area">
             <div className="mic-section">
               <div className={`mic-glow-wrapper ${isListening ? 'listening' : ''}`}>
-                <button className="mic-button" onClick={startListening}>
+                <button className="mic-button" onClick={startListening} aria-label={isListening ? "Stop listening" : "Start voice recognition"} aria-pressed={isListening}>
                   <FaMicrophone className="mic-icon" />
                 </button>
               </div>
-              <h3 className="mic-title">Click & Speak</h3>
+              <h3 className="mic-title">{isListening ? "Click to Stop" : "Click & Speak"}</h3>
+              {voiceStatus && <p role="status" style={{maxWidth: "260px", textAlign: "center", marginTop: "8px", fontSize: "0.85rem"}}>{voiceStatus}</p>}
             </div>
 
             <div className="code-section-wrapper">
@@ -267,7 +306,7 @@ function App() {
   <h3>Built With Industry Standards</h3>
   <div className="tech-grid">
     <div className="tech-item">🚀 Groq Cloud API (GPT-OSS)</div>
-    <div className="tech-item">⚡ Python WebAssembly / Wandbox</div>
+    <div className="tech-item">⚡ Python WebAssembly / Wandbox / Java VM</div>
     <div className="tech-item">⚛️ React.js & Node.js</div>
     <div className="tech-item">🎤 Web Speech API</div>
   </div>

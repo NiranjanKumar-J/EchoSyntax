@@ -1,5 +1,6 @@
 const { randomUUID } = require('node:crypto');
-const { Sandbox } = require('@vercel/sandbox');
+// Load the ESM SDK only on Java requests, keeping other endpoints independent.
+const loadSandbox = async () => (await import('@vercel/sandbox')).Sandbox;
 const { getQuotaCollection } = require('./quota');
 
 const TEMPLATE_ID = 'java-jdk-template-v1';
@@ -36,6 +37,7 @@ async function javaTemplate() {
     let template;
     let snapshotted = false;
     try {
+        const Sandbox = await loadSandbox();
         template = await Sandbox.create({ ...options, image: 'vercel/sandbox/ubuntu', timeout: 160000, networkPolicy: 'allow-all' });
         const install = await template.runCommand({
             cmd: 'bash',
@@ -69,6 +71,7 @@ async function runJava(code) {
     let sandbox;
     try {
         // Independent, sealed VM per submission. No network, tokens or shared data.
+        const Sandbox = await loadSandbox();
         sandbox = await Sandbox.create({
             ...options, source: { type: 'snapshot', snapshotId },
             timeout: 25000, networkPolicy: 'deny-all'
